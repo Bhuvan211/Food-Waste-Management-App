@@ -1,0 +1,4 @@
+# Purpose: Declare simulator dependencies.
+# Depends on: pip in simulator/Dockerfile.
+# Called by: the simulator image build.
+# The simulator uses only Python standard-library modules, so there are no packages to install.

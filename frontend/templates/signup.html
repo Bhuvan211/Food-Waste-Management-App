@@ -1,0 +1,27 @@
+{# Purpose: Let new users create general accounts without granting administrator access. #}
+{# Depends on: base.html, local Bootstrap assets, and the signup routes. #}
+{# Rendered by: GET and POST /signup. #}
+{% extends 'base.html' %}
+{# Browser title block: name account creation. #}
+{% block title %}Create account - Food Waste Management{% endblock %}
+{# Body class block: center the account-creation card. #}
+{% block body_class %}login-page{% endblock %}
+{# Content block: present validated account fields without any role selection. #}
+{% block content %}
+<section class="login-wrap">
+  <div class="login-card card"><div class="card-body">
+    <p class="page-kicker text-center">College kitchen operations</p>
+    <h1 class="login-title">Create account</h1>
+    <p class="login-helper">Your account starts with the general role. Choose a working role after sign-up.</p>
+    {# Signup form: save email, display name, and matching password fields. #}
+    <form method="post" action="/signup" class="needs-validation" novalidate>
+      <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" maxlength="254" autocomplete="email" required><div class="invalid-feedback">Enter a valid email address.</div></div>
+      <div class="mb-3"><label class="form-label" for="display-name">Display name</label><input class="form-control" id="display-name" name="display_name" minlength="2" maxlength="60" required><div class="invalid-feedback">Enter a name between 2 and 60 characters.</div></div>
+      <div class="mb-3"><label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required><div class="invalid-feedback">Use at least 8 characters.</div></div>
+      <div class="mb-3"><label class="form-label" for="confirm-password">Confirm password</label><input class="form-control" id="confirm-password" name="confirm_password" type="password" minlength="8" autocomplete="new-password" required><div class="invalid-feedback">Confirm your password.</div></div>
+      <button class="btn btn-primary w-100" type="submit">Create account</button>
+    </form>
+    <p class="mt-3 mb-0 text-center">Already have an account? <a href="/login">Sign in</a></p>
+  </div></div>
+</section>
+{% endblock %}

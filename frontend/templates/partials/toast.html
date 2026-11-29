@@ -1,0 +1,4 @@
+{# Purpose: Render a short Bootstrap toast message for HTMX administrator actions. #}
+{# Depends on: message and message_type values. #}
+{# Returned by: HTMX user role updates. #}
+<div class="toast app-toast show toast-{{ message_type }}" role="status"><div class="toast-header"><strong class="me-auto">{{ 'Saved' if message_type == 'success' else 'Attention' }}</strong></div><div class="toast-body">{{ message }}</div></div>

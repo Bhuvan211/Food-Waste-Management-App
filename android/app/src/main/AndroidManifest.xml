@@ -1,0 +1,23 @@
+<!-- Purpose: Declare the Android app entry point and the network permission for the web app. -->
+<!-- Depends on: MainActivity and Android's WebView implementation. -->
+<!-- Used by: Android when installing and launching the app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-permission android:name="android.permission.INTERNET" />
+
+	<application
+		android:allowBackup="false"
+		android:icon="@drawable/ic_launcher"
+		android:label="Food Waste Management"
+		android:theme="@android:style/Theme.Material.Light.NoActionBar"
+		android:usesCleartextTraffic="true">
+		<activity
+			android:name=".MainActivity"
+			android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+			android:exported="true">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>

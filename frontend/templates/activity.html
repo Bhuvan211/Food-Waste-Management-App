@@ -1,0 +1,20 @@
+{# Purpose: Filter and display recent Activity rows; admins may download a CSV export. #}
+{# Depends on: base.html and filtered rows from GET /activity. #}
+{# Rendered by: GET /activity. #}
+{% extends 'base.html' %}
+{# Browser title block: identify the event history. #}
+{% block title %}Activity - Food Waste Management{% endblock %}
+{# Shared page heading blocks: explain the traceability table. #}
+{% block page_title %}Activity log{% endblock %}
+{% block page_description %}A time-ordered record of changes made by people and connected devices.{% endblock %}
+{% block page_actions %}{% if role == 'admin' %}<a class="btn btn-outline-primary" href="/activity.csv">Download CSV</a>{% endif %}{% endblock %}
+{# Content block: filter the allowed activity scope and show a responsive table. #}
+{% block content %}
+<section class="card form-card section-gap"><div class="card-body">
+  {# Activity filter form: narrow results by email, action, and inclusive date range. #}
+  <form method="get" action="/activity" class="row g-3 align-items-end"><div class="col-12 col-md-3"><label class="form-label" for="user-email">User email</label><input class="form-control" id="user-email" name="user_email" type="email" value="{{ user_email }}"></div><div class="col-12 col-md-3"><label class="form-label" for="action-filter">Action</label><input class="form-control" id="action-filter" name="action" value="{{ action }}"></div><div class="col-6 col-md-2"><label class="form-label" for="from-date">From</label><input class="form-control" id="from-date" name="from_date" type="date" value="{{ from_date }}"></div><div class="col-6 col-md-2"><label class="form-label" for="to-date">To</label><input class="form-control" id="to-date" name="to_date" type="date" value="{{ to_date }}"></div><div class="col-12 col-md-2"><button class="btn btn-primary w-100" type="submit">Filter</button></div></form>
+</div></section>
+<section class="card"><div class="card-header"><div><h2 class="card-heading">Recent events</h2><p class="card-subheading">Newest activity appears first</p></div></div><div class="table-responsive"><table class="table table-hover table-sm align-middle mb-0"><thead><tr><th>Time</th><th>Email</th><th>Action</th><th>Details</th></tr></thead><tbody id="activity-rows">
+{% for row in rows %}<tr data-activity-row><td>{{ row.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ row.username }}</td><td>{{ row.action }}</td><td>{{ row.detail }}</td></tr>{% else %}<tr data-empty-activity><td colspan="4"><div class="empty-state-inline">No activity matches these filters.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{# Purpose: Let a new general account choose a non-admin working role. #}
+{# Depends on: base.html and allowed_roles from security.allowed_working_roles. #}
+{# Rendered by: GET and POST /choose-role. #}
+{% extends 'base.html' %}
+{# Browser title block: label the role selection page. #}
+{% block title %}Choose a working role - Food Waste Management{% endblock %}
+{# Shared page heading blocks: explain how role choice affects access. #}
+{% block page_title %}Choose a working role{% endblock %}
+{% block page_description %}Your role controls which kitchen workflows and pages are available.{% endblock %}
+{# Content block: show the only allowed self-service role values. #}
+{% block content %}
+<section class="card form-card"><div class="card-header"><div><h2 class="card-heading">Working role</h2><p class="card-subheading">Administrators are assigned only from private environment settings.</p></div></div><div class="card-body">
+  {# Role form: submit a value from the shared non-admin allowlist. #}
+  <form method="post" action="/choose-role" class="needs-validation" novalidate>
+    <label class="form-label" for="working-role">Choose a role</label>
+    <select class="form-select mb-3" id="working-role" name="role" required><option value="">Select a working role</option>{% for value in allowed_roles %}<option value="{{ value }}">{{ value|title }}</option>{% endfor %}</select>
+    <div class="invalid-feedback">Choose one of the listed roles.</div>
+    <button class="btn btn-primary" type="submit">Save role</button>
+  </form>
+</div></section>
+{% endblock %}

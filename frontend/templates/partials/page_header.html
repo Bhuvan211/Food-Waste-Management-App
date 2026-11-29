@@ -1,0 +1,12 @@
+{# Purpose: Render the shared bold page heading, eyebrow, description, and right-side actions. #}
+{# Depends on: base.html blocks for title, description, actions, and optional page eyebrow. #}
+{# Used by: All signed-in page layouts through base.html. #}
+{# Page heading: keep one consistent institutional header across every page. #}
+<header class="page-header page-enter">
+  <div class="page-heading-copy">
+    {% if eyebrow %}<p class="page-eyebrow">{{ eyebrow }}</p>{% endif %}
+    <h1>{{ title }}</h1>
+    {% if description %}<p class="page-description">{{ description }}</p>{% endif %}
+  </div>
+  {% if actions %}<div class="page-actions">{{ actions }}</div>{% endif %}
+</header>

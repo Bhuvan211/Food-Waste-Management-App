@@ -1,0 +1,24 @@
+{# Purpose: Render the clean email sign-in screen using local Bootstrap styles. #}
+{# Depends on: base.html for the app shell and static assets. #}
+{# Used by: GET /login and failed login submissions. #}
+{% extends 'base.html' %}
+{# Browser title block: identify the sign-in page. #}
+{% block title %}Sign in - Food Waste Management{% endblock %}
+{# Body class block: use the plain background and centered sign-in layout. #}
+{% block body_class %}login-page{% endblock %}
+{# Content block: center the branded authentication card. #}
+{% block content %}
+<section class="login-wrap"><div class="login-card card"><div class="card-body">
+  <svg class="login-mark" viewBox="0 0 56 56" role="img" aria-label="Food Waste Management leaf"><rect width="56" height="56" rx="16" fill="#1f6f54"/><path d="M40 14c-13 0-23 6-24 17-.7 7 4 11 10 10 9-1 14-12 14-27Z" fill="#fff"/><path d="M17 41c5-7 11-12 18-17" fill="none" stroke="#1f6f54" stroke-linecap="round" stroke-width="3"/></svg>
+  <p class="page-kicker text-center">College kitchen operations</p><h1 class="login-title">Sign in</h1><p class="login-helper">Use your campus account to continue.</p>
+  {# Login form: submit the email and password using the existing FastAPI session. #}
+  <form method="post" action="/login" class="needs-validation" novalidate>
+    <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" autocomplete="email" maxlength="254" required><div class="invalid-feedback">Enter your email.</div></div>
+    <div class="mb-3"><label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required><div class="invalid-feedback">Enter your password.</div></div>
+    <button class="btn btn-primary w-100" type="submit">Sign in</button>
+  </form>
+  <p class="mt-3 mb-0 text-center">Forgot your password? Contact an administrator. Only an administrator can start a reset from your account row.</p>
+  <p class="mt-3 mb-0 text-center">New user? <a href="/signup">Sign up</a></p>
+  {% if demo_mode %}<div class="demo-account-note mt-4"><strong>Demo accounts</strong><p class="mb-1">Kitchen: kitchen@demo.local</p><p class="mb-1">Assessor: assessor@demo.local</p><p class="mb-1">Operator: operator@demo.local</p><p class="mb-1">Recipient: recipient@demo.local</p><small>Demo password: demo-pass-123</small></div>{% endif %}
+</div></div></section>
+{% endblock %}

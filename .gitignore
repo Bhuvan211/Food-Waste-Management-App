@@ -1,0 +1,18 @@
+# Local environment secrets must not be committed.
+.env
+# Ignore SQLite files created for local tests.
+*.db
+# Ignore Python bytecode and caches.
+__pycache__/
+*.py[cod]
+# Ignore local Python environments.
+.venv/
+venv/
+# Ignore editor-specific workspace files.
+.vs/
+# Keep uploaded user profile photos out of source control.
+backend/uploads/
+# Keep Android build output and local SDK configuration out of source control.
+android/.gradle/
+android/local.properties
+android/**/build/

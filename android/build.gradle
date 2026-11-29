@@ -1,0 +1,6 @@
+// Purpose: Declare Android build plugins shared by this project.
+// Depends on: Gradle plugin repositories in settings.gradle.
+// Used by: The app module build.gradle file.
+plugins {
+	id 'com.android.application' version '8.7.3' apply false
+}

@@ -1,0 +1,124 @@
+# Purpose: Run the API, activity worker, simulator, PostgreSQL, and Redis together.
+# Depends on: .env copied from .env.example, Docker, and the two Dockerfiles.
+# Started with: docker compose up -d from the project root.
+
+services:
+  # Backend API: renders the mounted templates and static files and accepts sensor readings.
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./frontend:/app/frontend
+      # Keep private profile photo uploads when the API container is recreated.
+      - ./backend/uploads:/app/backend/uploads
+    environment:
+      # API database connection points to the Compose database service.
+      DATABASE_URL: ${DATABASE_URL:-postgresql://food:food@db:5432/food}
+      # API event list connection points to the Compose Redis service.
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      # Key that the API checks on each sensor request.
+      DEVICE_KEY: ${DEVICE_KEY:?Set DEVICE_KEY in .env}
+      # Cookie-signing secret used by the login session middleware.
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      # Enable sample users and records only when explicitly requested.
+      SEED_DEMO: ${SEED_DEMO:-false}
+      # Startup administrator credentials are read from private .env without logging the password.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/login', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Worker: receives Redis list events and persists them to the Activity table.
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "worker.py"]
+    environment:
+      # Worker database connection uses the same application database as the API.
+      DATABASE_URL: ${DATABASE_URL:-postgresql://food:food@db:5432/food}
+      # Worker reads events from the same Redis list used by the API publisher.
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      # Keep the device key available for consistent service configuration.
+      DEVICE_KEY: ${DEVICE_KEY:?Set DEVICE_KEY in .env}
+      # Keep the session secret available for consistent service configuration.
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      # Use the same demo setting as the backend for a consistent configuration.
+      SEED_DEMO: ${SEED_DEMO:-false}
+      # Keep admin environment values available but never log them.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Simulator: posts sample readings through the same HTTP API expected by a real device.
+  simulator:
+    build:
+      context: .
+      dockerfile: simulator/Dockerfile
+    environment:
+      # Simulator targets the backend service by its Compose DNS name.
+      SENSOR_ENDPOINT: ${SENSOR_ENDPOINT:-http://backend:8000/api/sensor/readings}
+      # Simulator presents this key using the X-Device-Key header.
+      DEVICE_KEY: ${DEVICE_KEY:?Set DEVICE_KEY in .env}
+      # Simulator sends one sample after this many seconds.
+      SIMULATOR_INTERVAL_SECONDS: ${SIMULATOR_INTERVAL_SECONDS:-30}
+      # Keep shared service connection variables available to the simulator process.
+      DATABASE_URL: ${DATABASE_URL:-postgresql://food:food@db:5432/food}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Database: initialize the app role/database and retain data in a named volume.
+  db:
+    image: postgres:16
+    environment:
+      # Bootstrap administrator account for the official PostgreSQL image.
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      # Bootstrap administrator password; use a private value outside local development.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      # Start the official image in its administrative database before init.sql runs.
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      # Values consumed by database/init.sql to create the app role and database.
+      APP_DB_USER: ${APP_DB_USER:-food}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-food}
+      APP_DB_NAME: ${APP_DB_NAME:-food}
+    volumes:
+      - food_waste_postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Redis: holds the FIFO activity events until the worker consumes them.
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+# Persist this app's PostgreSQL data without reusing other Compose projects' volumes.
+volumes:
+  food_waste_postgres_data:

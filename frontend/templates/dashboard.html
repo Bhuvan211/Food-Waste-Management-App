@@ -1,0 +1,31 @@
+{# Purpose: Summarize weekly records, recent Activity, and administrator operating totals. #}
+{# Depends on: base.html and dashboard context from the FastAPI route. #}
+{# Rendered by: GET /. #}
+{% extends 'base.html' %}
+{# Browser title block: identify the operations overview. #}
+{% block title %}Dashboard - Food Waste Management{% endblock %}
+{# Shared page heading blocks: orient kitchen users and offer the most relevant permitted action. #}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_description %}A quick view of this week’s food records and compost operations.{% endblock %}
+{% block page_actions %}{% if role in ['kitchen', 'admin'] %}<a class="btn btn-primary" href="/record">Record waste</a>{% elif role == 'operator' %}<a class="btn btn-primary" href="/batches">View batches</a>{% endif %}{% endblock %}
+{# Main content block: show required stats, safety note, recent activity, and admin totals. #}
+{% block content %}
+<div class="row g-3 stats-grid">
+  <div class="col-12 col-sm-6 col-xl-3"><article class="card stat-card stat-fresh h-100"><div class="card-body"><p class="stat-label">Fresh surplus</p><p class="stat-value" data-count="{{ counts.fresh }}">{{ counts.fresh }}</p><p class="stat-caption">Last 7 days</p><span class="stat-icon" aria-hidden="true"><i class="bi bi-basket2-fill"></i></span></div></article></div>
+  <div class="col-12 col-sm-6 col-xl-3"><article class="card stat-card stat-stale h-100"><div class="card-body"><p class="stat-label">Stale food</p><p class="stat-value" data-count="{{ counts.stale }}">{{ counts.stale }}</p><p class="stat-caption">Last 7 days</p><span class="stat-icon" aria-hidden="true"><i class="bi bi-clock-history"></i></span></div></article></div>
+  <div class="col-12 col-sm-6 col-xl-3"><article class="card stat-card stat-organic h-100"><div class="card-body"><p class="stat-label">Organic waste</p><p class="stat-value" data-count="{{ counts.organic }}">{{ counts.organic }}</p><p class="stat-caption">Last 7 days</p><span class="stat-icon" aria-hidden="true"><i class="bi bi-leaf-fill"></i></span></div></article></div>
+  <div class="col-12 col-sm-6 col-xl-3"><article class="card stat-card stat-batches h-100"><div class="card-body"><p class="stat-label">Active batches</p><p class="stat-value" data-count="{{ active_batches }}">{{ active_batches }}</p><p class="stat-caption">Currently in process</p><span class="stat-icon" aria-hidden="true"><i class="bi bi-box-seam-fill"></i></span></div></article></div>
+</div>
+{# Safety note: make clear that sensor readings do not replace laboratory testing. #}
+<div class="alert alert-info process-note" role="note"><i class="bi bi-info-circle-fill" aria-hidden="true"></i><span>Sensor readings indicate process conditions only. They do not establish compost quality; laboratory testing is required.</span></div>
+{# Recent Activity card: render the five latest rows already loaded by the route. #}
+<section class="card activity-preview-card section-gap"><div class="card-header"><div><h2 class="card-heading">Recent activity</h2><p class="card-subheading">The latest recorded operational changes</p></div>{% if can_view_activity %}<a class="btn btn-sm btn-outline-primary" href="/activity">View activity</a>{% endif %}</div><div class="card-body"><ul class="activity-preview" id="recent-activity">{% for row in recent_activity %}<li data-activity-row><time>{{ row.created_at.strftime('%Y-%m-%d %H:%M') }}</time><strong>{{ row.action }}</strong><small>{{ row.username }} · {{ row.detail }}</small></li>{% else %}<li class="empty-state-inline">No activity has been recorded yet.</li>{% endfor %}</ul></div></section>
+{% if admin_summary %}
+{# Administrator panel: show totals and cross-user Activity only to the admin role. #}
+<section class="card"><div class="card-header"><div><h2 class="card-heading">Administration overview</h2><p class="card-subheading">Account totals, operational records, and open alerts.</p></div><div class="d-flex gap-2"><a class="btn btn-sm btn-outline-primary" href="/users">Users</a><a class="btn btn-sm btn-outline-primary" href="/settings">Settings</a></div></div><div class="card-body"><div class="row g-3">
+{% for user_role, count in admin_summary.users.items() %}<div class="col-6 col-md-3"><p class="stat-label">{{ user_role|title }} users</p><strong class="stat-value fs-4">{{ count }}</strong></div>{% endfor %}
+{% for kind, count in admin_summary.records.items() %}<div class="col-6 col-md-3"><p class="stat-label">{{ kind|title }} records</p><strong class="stat-value fs-4">{{ count }}</strong></div>{% endfor %}
+<div class="col-6 col-md-3"><p class="stat-label">Active batches</p><strong class="stat-value fs-4">{{ admin_summary.active_batches }}</strong></div><div class="col-6 col-md-3"><p class="stat-label">Open alerts</p><strong class="stat-value fs-4">{{ admin_summary.open_alerts }}</strong></div>
+</div><h3 class="section-label mt-4">Latest Activity</h3><div class="table-responsive"><table class="table table-hover table-sm mb-0"><thead><tr><th>Time</th><th>Email</th><th>Action</th><th>Detail</th></tr></thead><tbody>{% for row in admin_summary.activity %}<tr><td>{{ row.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ row.username }}</td><td>{{ row.action }}</td><td>{{ row.detail }}</td></tr>{% else %}<tr><td colspan="4"><div class="empty-state-inline">No Activity rows yet.</div></td></tr>{% endfor %}</tbody></table></div></div></section>
+{% endif %}
+{% endblock %}

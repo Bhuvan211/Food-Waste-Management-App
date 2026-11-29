@@ -1,0 +1,33 @@
+{# Purpose: Display account identity, profile photo, editable name, working role, and password options. #}
+{# Depends on: base.html, the current user, and the profile routes. #}
+{# Rendered by: GET /profile. #}
+{% extends 'base.html' %}
+{# Browser title block: identify the account profile. #}
+{% block title %}Profile - Food Waste Management{% endblock %}
+{# Shared page heading blocks: explain account settings. #}
+{% block page_title %}Profile{% endblock %}
+{% block page_description %}Manage your profile photo, display name, working role, and sign-in password.{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-primary" href="/profile/change-password">Change password</a>{% endblock %}
+{# Content block: show read-only identity and allowed self-service profile actions. #}
+{% block content %}
+<div class="row g-4">
+  <div class="col-12 col-xl-6"><section class="card form-card"><div class="card-header"><div><h2 class="card-heading">Account details</h2><p class="card-subheading">Email and account role are read-only here.</p></div></div><div class="card-body">
+    <dl class="row mb-4"><dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ user.email }}</dd><dt class="col-sm-4">Account role</dt><dd class="col-sm-8">{{ user.role|title }}</dd></dl>
+    {# Display-name form: update the navbar name through an HTMX out-of-band swap. #}
+    <form method="post" action="/profile/name" hx-post="/profile/name" hx-target="#name-feedback" hx-swap="innerHTML" hx-indicator="#name-spinner" class="needs-validation" novalidate>
+      <label class="form-label" for="display-name">Display name</label><input class="form-control mb-2" id="display-name" name="display_name" value="{{ user.display_name }}" minlength="2" maxlength="60" required><div class="invalid-feedback">Enter a name from 2 to 60 characters.</div>
+      <button class="btn btn-primary mt-3" type="submit">Save name <span id="name-spinner" class="spinner-border spinner-border-sm htmx-indicator" role="status" aria-hidden="true"></span></button>
+    </form><div id="name-feedback" class="mt-3" aria-live="polite"></div>
+  </div></section></div>
+  <div class="col-12 col-xl-6"><section class="card form-card"><div class="card-header"><div><h2 class="card-heading">Profile photo</h2><p class="card-subheading">Upload a PNG, JPEG, or WebP image up to 2 MB. This photo appears beside your name.</p></div></div><div class="card-body d-flex flex-wrap align-items-center gap-4">
+    {# Profile photo upload form: replace only the signed-in user's image. #}
+    <img class="profile-photo-preview" src="/profile/photo" alt="Current profile photo">
+    <form action="/profile/photo" method="post" enctype="multipart/form-data" class="profile-photo-form">
+      <label class="form-label" for="profile-photo">Choose a photo</label><input class="form-control" id="profile-photo" name="photo" type="file" accept="image/png,image/jpeg,image/webp" required>
+      <button class="btn btn-primary mt-3" type="submit">Save profile photo</button>
+    </form>
+  </div></section></div>
+  {% if role != 'admin' %}<div class="col-12 col-xl-6">{% include 'partials/profile_role_card.html' %}</div>{% endif %}
+  <div class="col-12"><section class="card"><div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3"><div><h2 class="card-heading">Password</h2><p class="card-subheading mb-0">Every account, including administrators, can change its own password here. Enter your current password and choose a different password of at least eight characters.</p></div><a class="btn btn-outline-primary" href="/profile/change-password">Change password</a></div></section></div>
+</div>
+{% endblock %}

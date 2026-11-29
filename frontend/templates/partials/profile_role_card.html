@@ -1,0 +1,11 @@
+{# Purpose: Render the self-service working-role selector and its permitted values. #}
+{# Depends on: user and allowed_roles template values. #}
+{# Included by: profile.html and profile_role_result.html. #}
+<section class="card form-card" id="role-card"{% if role_card_oob %} hx-swap-oob="outerHTML"{% endif %}><div class="card-header"><div><h2 class="card-heading">Working role</h2><p class="card-subheading">Change your work area whenever needed.</p></div></div><div class="card-body">
+  {# Working-role form: HTMX posts the role and swaps confirmation content without reloading. #}
+  <form method="post" action="/profile/role" hx-post="/profile/role" hx-target="#role-feedback" hx-swap="innerHTML" hx-indicator="#role-spinner" class="row g-3 align-items-end">
+    <div class="col-12 col-md-8"><label class="form-label" for="working-role">Current working role</label><select class="form-select" id="working-role" name="role" required>{% for value in allowed_roles %}<option value="{{ value }}" {{ 'selected' if role == value else '' }}>{{ value|title }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-auto"><button class="btn btn-primary" type="submit">Save role <span id="role-spinner" class="spinner-border spinner-border-sm htmx-indicator" role="status" aria-hidden="true"></span></button></div>
+  </form>
+  <div id="role-feedback" class="mt-3" aria-live="polite"></div>
+</div></section>

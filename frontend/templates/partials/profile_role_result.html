@@ -1,0 +1,10 @@
+{# Purpose: Return a working-role success toast and out-of-band navigation updates. #}
+{# Depends on: profile_role_card.html, user role, and permitted nav_links. #}
+{# Returned by: HTMX POST /profile/role. #}
+<div class="toast app-toast show toast-success" role="status"><div class="toast-header"><strong class="me-auto">Saved</strong></div><div class="toast-body">{{ message }}</div></div>
+{# Replace the current role selector after an HTMX role change. #}
+{% set role_card_oob = true %}{% include 'partials/profile_role_card.html' %}
+{# Update the role pill without a full page reload. #}
+<span id="user-role" hx-swap-oob="innerHTML">{{ role|title }}</span>
+{# Refresh the visible navigation using the new role permissions. #}
+<ul class="navbar-nav me-auto" id="main-links" hx-swap-oob="outerHTML">{% for link in nav_links %}<li class="nav-item"><a class="nav-link {{ 'active' if request.url.path == link.path or (link.path != '/' and request.url.path.startswith(link.path)) else '' }}" href="{{ link.path }}">{{ link.label }}</a></li>{% endfor %}</ul>

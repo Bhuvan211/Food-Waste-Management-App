@@ -1,0 +1,19 @@
+// Purpose: Configure the Food Waste Management Android WebView app.
+// Depends on: Android SDK 35 and Java 17.
+// Used by: Gradle to create debug and release APKs.
+plugins {
+	id 'com.android.application'
+}
+
+android {
+	namespace 'edu.campus.foodwaste'
+	compileSdk 35
+
+	defaultConfig {
+		applicationId 'edu.campus.foodwaste'
+		minSdk 23
+		targetSdk 35
+		versionCode 3
+		versionName '1.2'
+	}
+}

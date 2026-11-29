@@ -1,0 +1,5 @@
+{# Purpose: Show profile-name save feedback and update the navbar without reloading. #}
+{# Depends on: display_name returned by POST /profile/name. #}
+{# Returned by: HTMX POST /profile/name. #}
+<div class="toast app-toast show toast-success" role="status"><div class="toast-header"><strong class="me-auto">Saved</strong></div><div class="toast-body">Display name saved.</div></div>
+<span id="user-display-name" hx-swap-oob="innerHTML">{{ display_name }}</span>

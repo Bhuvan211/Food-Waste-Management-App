@@ -1,0 +1,12 @@
+# Purpose: List the Python packages required by the FastAPI backend and worker.
+# Depends on: pip in backend/Dockerfile.
+# Called by: Docker builds the backend and worker images from this file.
+
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+sqlmodel>=0.0.22,<1
+psycopg[binary]>=3.2,<4
+redis>=5,<6
+itsdangerous>=2.2,<3
+jinja2>=3.1,<4
+python-multipart>=0.0.18,<1

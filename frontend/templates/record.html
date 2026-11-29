@@ -1,0 +1,34 @@
+{# Purpose: Let kitchen staff record food and manage only records they own. #}
+{# Depends on: base.html, food-record rows, and the record routes. #}
+{# Rendered by: GET and POST /record. #}
+{% extends 'base.html' %}
+{# Browser title block: identify the record form. #}
+{% block title %}Record waste - Food Waste Management{% endblock %}
+{# Shared page heading blocks: explain the recording task. #}
+{% block page_title %}Record waste{% endblock %}
+{% block page_description %}Capture surplus, stale food, and organic material for the right next step.{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="/donations">View donations</a>{% endblock %}
+{# Content block: provide the entry form and an owner-aware recent-record table. #}
+{% block content %}
+<section class="card form-card section-gap"><div class="card-header"><div><h2 class="card-heading">Food record details</h2><p class="card-subheading">Enter one item at a time. Quantity is recorded in kilograms.</p></div></div><div class="card-body">
+  {# Record form: save a fresh, stale, or organic item. #}
+  <form method="post" action="/record" class="row g-3 needs-validation" novalidate>
+    <div class="col-12 col-md-4"><label class="form-label" for="kind">Record type</label><select class="form-select" id="kind" name="kind" required><option value="">Choose a type</option><option value="fresh">Fresh surplus</option><option value="stale">Stale food</option><option value="organic">Organic waste</option></select><div class="invalid-feedback">Choose a record type.</div></div>
+    <div class="col-12 col-md-4"><label class="form-label" for="item">Item name</label><input class="form-control" id="item" name="item" maxlength="120" required><div class="invalid-feedback">Enter an item name.</div></div>
+    <div class="col-12 col-md-4"><label class="form-label" for="quantity">Quantity (kg)</label><input class="form-control" id="quantity" name="quantity" type="number" min="0.01" step="0.01" required><div class="invalid-feedback">Enter a positive quantity.</div></div>
+    <div class="col-12 col-md-6"><label class="form-label" for="organisation">Donation recipient (fresh surplus)</label><select class="form-select" id="organisation" name="organisation_id"><option value="">Select later</option>{% for organisation in organisations %}<option value="{{ organisation.id }}">{{ organisation.name }}</option>{% endfor %}</select><div class="form-text">Only registered organisations are listed.</div></div>
+    <div class="col-12"><label class="form-label" for="notes">Notes (optional)</label><textarea class="form-control" id="notes" name="notes" rows="2" maxlength="500"></textarea></div>
+    <div class="col-12"><button class="btn btn-primary w-100 w-sm-auto" type="submit">Save record</button></div>
+  </form>
+</div></section>
+<section class="card"><div class="card-header"><div><h2 class="card-heading">Recent records</h2><p class="card-subheading">Only records you created are shown, except to administrators.</p></div></div><div class="table-responsive"><table class="table table-hover table-sm align-middle mb-0"><thead><tr><th>Recorded</th><th>Kind</th><th>Item</th><th>Quantity</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+{% for record in records %}<tr><td>{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ record.kind|title }}</td><td>{{ record.item }}</td><td>{{ record.quantity }} kg</td><td><span class="status-badge status-{{ record.status|replace('_', '-') }}">{{ record.status|replace('_', ' ')|title }}</span></td><td>
+{% if record.id in editable_ids %}
+  {# Edit disclosure: expose the owner-checked edit form only to an authorized user. #}
+  <details><summary class="btn btn-outline-primary btn-sm">Edit</summary><form method="post" action="/records/{{ record.id }}/edit" class="mt-2"><label class="form-label" for="edit-item-{{ record.id }}">Item</label><input class="form-control mb-2" id="edit-item-{{ record.id }}" name="item" value="{{ record.item }}" maxlength="120" required><label class="form-label" for="edit-quantity-{{ record.id }}">Quantity (kg)</label><input class="form-control mb-2" id="edit-quantity-{{ record.id }}" name="quantity" type="number" min="0.01" step="0.01" value="{{ record.quantity }}" required><label class="form-label" for="edit-notes-{{ record.id }}">Notes</label><input class="form-control mb-2" id="edit-notes-{{ record.id }}" name="notes" value="{{ record.notes }}" maxlength="500"><button class="btn btn-primary btn-sm" type="submit">Save</button></form></details>
+  {# Delete modal trigger: ask the user before the owner-checked deletion form. #}
+  <button class="btn btn-outline-danger btn-sm mt-1" type="button" data-bs-toggle="modal" data-bs-target="#delete-record-{{ record.id }}">Delete</button><div class="modal fade" id="delete-record-{{ record.id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">Delete record?</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body">Delete {{ record.item }}? This action cannot be undone.</div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button><form method="post" action="/records/{{ record.id }}/delete"><button class="btn btn-outline-danger" type="submit">Delete record</button></form></div></div></div></div>
+{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="6"><div class="empty-state-inline">No waste records yet. Record the first item to start.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

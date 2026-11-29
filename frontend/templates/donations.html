@@ -1,0 +1,14 @@
+{# Purpose: Show fresh surplus and stale-food items that need human decisions. #}
+{# Depends on: base.html and the HTMX donation-list partial. #}
+{# Used by: GET /donations. #}
+{% extends 'base.html' %}
+{# Browser title block: identify the food decisions page. #}
+{% block title %}Donations and stale food - Food Waste Management{% endblock %}
+{# Shared page heading blocks: explain the two safety workflows. #}
+{% block page_title %}Donations and stale food{% endblock %}
+{% block page_description %}Confirm both donation checks or record an assessor’s stale-food decision.{% endblock %}
+{% block page_actions %}{% if role in ['kitchen', 'admin'] %}<a class="btn btn-primary" href="/record">Record food</a>{% endif %}{% endblock %}
+{# Content block: keep the HTMX target stable so successful actions replace the list. #}
+{% block content %}
+<section class="decision-list" id="food-list">{% include 'partials/donation_list.html' %}</section>
+{% endblock %}

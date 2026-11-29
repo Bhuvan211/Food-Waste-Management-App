@@ -1,0 +1,23 @@
+{# Purpose: Let administrators change sensor thresholds and the offline interval. #}
+{# Depends on: base.html, persisted settings values, and the settings routes. #}
+{# Rendered by: GET and POST /settings. #}
+{% extends 'base.html' %}
+{# Browser title block: identify application settings. #}
+{% block title %}Settings - Food Waste Management{% endblock %}
+{# Shared page heading blocks: explain effects of changing process thresholds. #}
+{% block page_title %}Settings{% endblock %}
+{% block page_description %}Configure sensor warning thresholds and how long before a sensor is considered offline.{% endblock %}
+{# Content block: edit all settings in one validated card. #}
+{% block content %}
+<section class="card form-card"><div class="card-header"><div><h2 class="card-heading">Sensor thresholds</h2><p class="card-subheading">The low value must be below the high value.</p></div></div><div class="card-body">
+  {# Settings form: submit the five validated persisted values. #}
+  <form method="post" action="/settings" class="row g-3 needs-validation" novalidate>
+    <div class="col-6 col-lg-3"><label class="form-label" for="temperature-low">Temperature low (C)</label><input class="form-control" id="temperature-low" name="temperature_low" type="number" step="0.1" value="{{ settings.temperature_low }}" required></div>
+    <div class="col-6 col-lg-3"><label class="form-label" for="temperature-high">Temperature high (C)</label><input class="form-control" id="temperature-high" name="temperature_high" type="number" step="0.1" value="{{ settings.temperature_high }}" required></div>
+    <div class="col-6 col-lg-3"><label class="form-label" for="moisture-low">Moisture low (%)</label><input class="form-control" id="moisture-low" name="moisture_low" type="number" step="0.1" value="{{ settings.moisture_low }}" required></div>
+    <div class="col-6 col-lg-3"><label class="form-label" for="moisture-high">Moisture high (%)</label><input class="form-control" id="moisture-high" name="moisture_high" type="number" step="0.1" value="{{ settings.moisture_high }}" required></div>
+    <div class="col-12 col-md-6"><label class="form-label" for="offline-interval">Offline interval (minutes)</label><input class="form-control" id="offline-interval" name="offline_interval_minutes" type="number" min="1" step="1" value="{{ settings.offline_interval_minutes }}" required></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Save settings</button></div>
+  </form>
+</div></section>
+{% endblock %}

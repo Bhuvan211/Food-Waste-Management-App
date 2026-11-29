@@ -1,0 +1,21 @@
+<!-- Purpose: Provide the green leaf launcher icon for the Android app. -->
+<!-- Depends on: Android vector drawable support. -->
+<!-- Used by: AndroidManifest.xml as the installed app icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+	android:width="48dp"
+	android:height="48dp"
+	android:viewportWidth="128"
+	android:viewportHeight="128">
+	<path
+		android:fillColor="#1f6f54"
+		android:pathData="M0,0h128v128h-128z" />
+	<path
+		android:fillColor="#ffffff"
+		android:pathData="M101,25C67,26 38,39 34,68c-3,21 11,35 29,32 25,-4 39,-35 38,-75z" />
+	<path
+		android:fillColor="#00000000"
+		android:strokeColor="#1f6f54"
+		android:strokeLineCap="round"
+		android:strokeWidth="7"
+		android:pathData="M35,99c13,-20 31,-37 52,-52" />
+</vector>

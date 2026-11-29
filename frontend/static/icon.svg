@@ -1,0 +1,10 @@
+<!-- Purpose: Provide the app's installable green leaf mark on a white rounded square. -->
+<!-- Depends on: browser SVG support and the local PWA manifest. -->
+<!-- Referenced by: frontend/static/manifest.json and the shared navigation shell. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Food Waste Management">
+  <!-- White tile keeps the simple mark legible on a range of launcher backgrounds. -->
+  <rect width="128" height="128" rx="26" fill="#fff"/>
+  <!-- One green leaf and curved stem identify the food-waste operations app. -->
+  <path d="M101 25C67 26 38 39 34 68c-3 21 11 35 29 32 25-4 39-35 38-75Z" fill="#1f6f54"/>
+  <path d="M35 99c13-20 31-37 52-52" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="7"/>
+</svg>

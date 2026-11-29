@@ -1,0 +1,24 @@
+{# Purpose: Let assessors review stale records and decide compost or rejected with notes. #}
+{# Depends on: base.html, stale records, and the shared decision POST route. #}
+{# Rendered by: GET /stale. #}
+{% extends 'base.html' %}
+{# Browser title block: identify stale-food review. #}
+{% block title %}Stale food assessment - Food Waste Management{% endblock %}
+{# Shared page heading blocks: explain the two allowed assessment decisions. #}
+{% block page_title %}Stale food{% endblock %}
+{% block page_description %}Assess each stale item for compost or reject it; record the reason in notes.{% endblock %}
+{# Content block: list pending decisions with a short empty state. #}
+{% block content %}
+{% for record in records %}
+<section class="card decision-card section-gap"><div class="card-body"><div class="decision-summary"><div><p class="card-eyebrow">Stale food</p><h2 class="card-heading">{{ record.item }}</h2><p class="decision-meta">{{ record.quantity }} kg · {{ record.notes or 'No notes recorded' }}</p></div><span class="status-badge status-{{ record.status|replace('_', '-') }}">{{ record.status|replace('_', ' ')|title }}</span></div>
+  {% if record.status == 'pending_assessment' %}
+  {# Assessment form: only the two safe outcomes are offered. #}
+  <form method="post" action="/donations/{{ record.id }}/decision" class="row g-3 align-items-end needs-validation" novalidate>
+    <div class="col-12 col-md-4"><label class="form-label" for="decision-{{ record.id }}">Decision</label><select class="form-select" id="decision-{{ record.id }}" name="action" required><option value="">Choose a decision</option><option value="compost">Compost</option><option value="rejected">Rejected</option></select><div class="invalid-feedback">Choose compost or rejected.</div></div>
+    <div class="col-12 col-md-6"><label class="form-label" for="notes-{{ record.id }}">Assessor notes</label><input class="form-control" id="notes-{{ record.id }}" name="notes" maxlength="500" required><div class="invalid-feedback">Add a short reason.</div></div>
+    <div class="col-12 col-md-2"><button class="btn btn-outline-danger w-100" type="submit">Save decision</button></div>
+  </form>
+  {% endif %}
+</div></section>
+{% else %}<div class="empty-state"><p>No stale food records yet. Record an item to start an assessment.</p></div>{% endfor %}
+{% endblock %}

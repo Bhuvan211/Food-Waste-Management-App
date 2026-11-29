@@ -1,0 +1,21 @@
+// Purpose: Configure the Android build plugin and project repositories.
+// Depends on: Gradle and the Android Gradle Plugin.
+// Used by: The Gradle build for the Food Waste Management Android client.
+pluginManagement {
+	repositories {
+		google()
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+dependencyResolutionManagement {
+	repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+	repositories {
+		google()
+		mavenCentral()
+	}
+}
+
+rootProject.name = "FoodWasteManagement"
+include(":app")

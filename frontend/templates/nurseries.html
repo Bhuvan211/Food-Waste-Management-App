@@ -1,0 +1,52 @@
+{# Purpose: Manage nurseries and farms, request compost, allocate released batches, and confirm delivery. #}
+{# Depends on: base.html and nursery/farm/request data from the nursery routes. #}
+{# Rendered by: GET /nurseries. #}
+{% extends 'base.html' %}
+{# Browser title block: identify nursery operations. #}
+{% block title %}Nurseries - Food Waste Management{% endblock %}
+{# Shared page heading blocks: describe the compost request and delivery workflow. #}
+{% block page_title %}Nurseries and farms{% endblock %}
+{% block page_description %}Nurseries request compost; operators allocate released batches and nurseries confirm delivery.{% endblock %}
+{# Content block: show reference forms and compost requests by role. #}
+{% block content %}
+{% if role in ['operator', 'admin'] %}
+<section class="row g-4 section-gap"><div class="col-12 col-lg-6"><div class="card form-card h-100"><div class="card-header"><h2 class="card-heading">Add nursery</h2></div><div class="card-body">
+  {# Nursery creation form: record creator for ownership checks. #}
+  <form method="post" action="/nurseries/add" class="needs-validation" novalidate><div class="mb-3"><label class="form-label" for="nursery-name">Name</label><input class="form-control" id="nursery-name" name="name" minlength="2" maxlength="120" required></div><div class="mb-3"><label class="form-label" for="nursery-location">Location</label><input class="form-control" id="nursery-location" name="location" minlength="2" maxlength="200" required></div><button class="btn btn-primary" type="submit">Save nursery</button></form>
+</div></div></div><div class="col-12 col-lg-6"><div class="card form-card h-100"><div class="card-header"><h2 class="card-heading">Add farm</h2></div><div class="card-body">
+  {# Farm creation form: attach the new farm to a listed nursery. #}
+  <form method="post" action="/farms/add" class="needs-validation" novalidate><div class="mb-3"><label class="form-label" for="farm-name">Name</label><input class="form-control" id="farm-name" name="name" minlength="2" maxlength="120" required></div><div class="mb-3"><label class="form-label" for="farm-location">Location</label><input class="form-control" id="farm-location" name="location" minlength="2" maxlength="200" required></div><div class="mb-3"><label class="form-label" for="farm-nursery">Nursery</label><select class="form-select" id="farm-nursery" name="nursery_id" required>{% for nursery in nurseries %}<option value="{{ nursery.id }}">{{ nursery.name }}</option>{% endfor %}</select></div><button class="btn btn-primary" type="submit">Save farm</button></form>
+</div></div></div></section>
+{% endif %}
+<section class="card section-gap"><div class="card-header"><div><h2 class="card-heading">Nurseries</h2><p class="card-subheading">Reference locations for compost allocation.</p></div></div><div class="table-responsive"><table class="table table-hover table-sm mb-0"><thead><tr><th>Name</th><th>Location</th><th>Created by</th><th>Actions</th></tr></thead><tbody>
+{% for nursery in nurseries %}<tr><td>{{ nursery.name }}</td><td>{{ nursery.location }}</td><td>{{ nursery.created_by }}</td><td>{% if role == 'admin' or nursery.created_by == email %}<div class="d-flex flex-wrap gap-2">
+  {# Nursery edit form: limit edits to the creator and administrators. #}
+  <details><summary class="btn btn-outline-primary btn-sm">Edit</summary><form method="post" action="/nurseries/{{ nursery.id }}/edit" class="mt-2"><label class="form-label" for="edit-nursery-name-{{ nursery.id }}">Name</label><input class="form-control mb-2" id="edit-nursery-name-{{ nursery.id }}" name="name" value="{{ nursery.name }}" maxlength="120" required><label class="form-label" for="edit-nursery-location-{{ nursery.id }}">Location</label><input class="form-control mb-2" id="edit-nursery-location-{{ nursery.id }}" name="location" value="{{ nursery.location }}" maxlength="200" required><button class="btn btn-primary btn-sm" type="submit">Save</button></form></details>
+  {# Nursery delete modal: ask for confirmation before removing a nursery without dependencies. #}
+  <button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#delete-nursery-{{ nursery.id }}">Delete</button><div class="modal fade" id="delete-nursery-{{ nursery.id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">Delete nursery?</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body">Delete {{ nursery.name }}? Nurseries with farms, requests, or accounts cannot be deleted.</div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button><form method="post" action="/nurseries/{{ nursery.id }}/delete"><button class="btn btn-outline-danger" type="submit">Delete nursery</button></form></div></div></div></div>
+</div>{% endif %}</td></tr>{% else %}<tr><td colspan="4"><div class="empty-state-inline">No nurseries yet. Operators can add the first location.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="card section-gap"><div class="card-header"><h2 class="card-heading">Farms</h2></div><div class="table-responsive"><table class="table table-hover table-sm mb-0"><thead><tr><th>Name</th><th>Location</th><th>Nursery</th><th>Actions</th></tr></thead><tbody>
+{% for farm in farms %}<tr><td>{{ farm.name }}</td><td>{{ farm.location }}</td><td>{% for nursery in nurseries %}{% if nursery.id == farm.nursery_id %}{{ nursery.name }}{% endif %}{% endfor %}</td><td>{% if role == 'admin' or farm.created_by == email %}<div class="d-flex flex-wrap gap-2">
+  {# Farm edit form: limit edits to the creator and administrators. #}
+  <details><summary class="btn btn-outline-primary btn-sm">Edit</summary><form method="post" action="/farms/{{ farm.id }}/edit" class="mt-2"><label class="form-label" for="edit-farm-name-{{ farm.id }}">Name</label><input class="form-control mb-2" id="edit-farm-name-{{ farm.id }}" name="name" value="{{ farm.name }}" maxlength="120" required><label class="form-label" for="edit-farm-location-{{ farm.id }}">Location</label><input class="form-control mb-2" id="edit-farm-location-{{ farm.id }}" name="location" value="{{ farm.location }}" maxlength="200" required><button class="btn btn-primary btn-sm" type="submit">Save</button></form></details>
+  {# Farm delete modal: request confirmation before deletion. #}
+  <button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#delete-farm-{{ farm.id }}">Delete</button><div class="modal fade" id="delete-farm-{{ farm.id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">Delete farm?</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body">Delete {{ farm.name }}?</div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button><form method="post" action="/farms/{{ farm.id }}/delete"><button class="btn btn-outline-danger" type="submit">Delete farm</button></form></div></div></div></div>
+</div>{% endif %}</td></tr>{% else %}<tr><td colspan="4"><div class="empty-state-inline">No farms are listed for these nurseries.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% if role == 'nursery' %}<section class="card form-card section-gap"><div class="card-header"><h2 class="card-heading">Request compost</h2></div><div class="card-body">
+  {# Compost request form: submit a request for the associated nursery. #}
+  <form method="post" action="/nurseries/request"><label class="form-label" for="request-nursery">Nursery</label><select class="form-select mb-3" id="request-nursery" name="nursery_id" required>{% for nursery in nurseries %}<option value="{{ nursery.id }}">{{ nursery.name }}</option>{% endfor %}</select><button class="btn btn-primary" type="submit">Request compost</button></form>
+</div></section>{% endif %}
+<section class="card"><div class="card-header"><div><h2 class="card-heading">Compost requests</h2><p class="card-subheading">Only released batches can be allocated.</p></div></div><div class="table-responsive"><table class="table table-hover table-sm align-middle mb-0"><thead><tr><th>Nursery</th><th>Batch</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for item in compost_requests %}<tr><td>{% for nursery in nurseries %}{% if nursery.id == item.nursery_id %}{{ nursery.name }}{% endif %}{% endfor %}</td><td>{{ item.batch_code or '—' }}</td><td><span class="status-badge status-{{ item.status }}">{{ item.status|title }}</span></td><td>
+{% if role in ['operator', 'admin'] and item.status == 'requested' %}
+  {# Allocation form: choose only a released batch provided by the route context. #}
+  <form method="post" action="/nurseries/allocate" class="d-flex flex-wrap gap-2"><input type="hidden" name="request_id" value="{{ item.id }}"><select class="form-select form-select-sm" name="batch_code" required><option value="">Released batch</option>{% for batch in released_batches %}<option value="{{ batch.code }}">{{ batch.code }}</option>{% endfor %}</select><button class="btn btn-outline-primary btn-sm" type="submit">Allocate</button></form>
+{% elif role == 'nursery' and item.status == 'allocated' %}
+  {# Delivery form: let the recipient nursery confirm its allocated batch. #}
+  <form method="post" action="/nurseries/{{ item.id }}/deliver"><button class="btn btn-primary btn-sm" type="submit">Confirm delivery</button></form>
+{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="4"><div class="empty-state-inline">No compost requests yet. A nursery can request released compost.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,11 @@
+# Keep credentials, local databases, editor files, and generated caches out of Docker build contexts.
+.env
+*.db
+.venv/
+venv/
+.vs/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+**/__pycache__/
+session-state/

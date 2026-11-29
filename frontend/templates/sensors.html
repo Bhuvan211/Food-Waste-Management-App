@@ -1,0 +1,28 @@
+{# Purpose: Enter manual sensor readings and review recent measurements and warnings. #}
+{# Depends on: base.html and the local Chart.js UMD bundle. #}
+{# Used by: GET /sensors. #}
+{% extends 'base.html' %}
+{# Browser title block: identify the sensor monitoring page. #}
+{% block title %}Sensors - Food Waste Management{% endblock %}
+{# Shared page heading blocks: explain process monitoring limitations. #}
+{% block page_title %}Sensor readings{% endblock %}
+{% block page_description %}Review process conditions; laboratory testing remains necessary to assess compost quality.{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-primary" href="#sensor-history">View recent readings</a>{% endblock %}
+{# Content block: group the entry form, 48-hour graph, and recent readings into cards. #}
+{% block content %}
+{% if role in ['operator', 'admin'] %}<section class="card form-card section-gap"><div class="card-header"><div><h2 class="card-heading">Enter a reading</h2><p class="card-subheading">Use a manual reading when needed; out-of-range values are flagged.</p></div></div><div class="card-body">
+  {# Manual sensor form: operators save a reading using the existing endpoint. #}
+  <form method="post" action="/sensors/manual" class="row g-3 align-items-end needs-validation" novalidate>
+    <div class="col-12 col-md-5"><label class="form-label" for="batch-code">Batch</label><select class="form-select" id="batch-code" name="batch_code" required><option value="">Choose a batch</option>{% for batch in batches %}<option value="{{ batch.code }}">{{ batch.code }}</option>{% endfor %}</select><div class="invalid-feedback">Choose a batch.</div></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="temperature">Temperature (°C)</label><input class="form-control" id="temperature" name="temperature" type="number" step="0.1" required><div class="invalid-feedback">Enter a temperature.</div></div>
+    <div class="col-6 col-md-3"><label class="form-label" for="moisture">Moisture (%)</label><input class="form-control" id="moisture" name="moisture" type="number" step="0.1" required><div class="invalid-feedback">Enter moisture.</div></div>
+    <div class="col-12"><button class="btn btn-primary w-100 w-sm-auto" type="submit">Save reading</button></div>
+  </form>
+</div></section>{% endif %}
+<section class="card chart-card section-gap"><div class="card-header"><div><h2 class="card-heading">Temperature and moisture</h2><p class="card-subheading">Sensor history over the last 48 hours</p></div><span class="chart-window">48 hours</span></div><div class="card-body"><div class="chart-wrap"><canvas id="sensorChart" aria-label="Sensor readings over the last 48 hours" role="img"></canvas></div></div></section>
+<section class="card" id="sensor-history"><div class="card-header"><div><h2 class="card-heading">Latest readings</h2><p class="card-subheading">Showing up to 50 measurements</p></div></div><div class="table-responsive"><table class="table table-hover table-sm align-middle mb-0"><thead><tr><th>Time</th><th>Batch</th><th>Temperature</th><th>Moisture</th><th>Condition</th></tr></thead><tbody>
+{% for reading in readings %}<tr><td>{{ reading.recorded_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ reading.batch_code }}</td><td>{{ reading.temperature }} °C</td><td>{{ reading.moisture }}%</td><td>{% if warnings[reading.id] %}<span class="status-badge status-pending">{{ warnings[reading.id] }}</span>{% else %}<span class="status-badge status-active">Within range</span>{% endif %}</td></tr>{% else %}<tr><td colspan="5"><div class="empty-state-inline">No sensor readings have been recorded yet.</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}
+{# Scripts block: load the locally vendored Chart.js only on this graph page. #}
+{% block scripts %}<script src="{{ url_for('static', path='/chart.js/chart.umd.min.js') }}"></script>{% endblock %}

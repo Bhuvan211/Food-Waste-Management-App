@@ -1,0 +1,6 @@
+{# Purpose: Return admin role-change feedback and update the changed account's selected role. #}
+{# Depends on: user_row, roles, message, and message_type from the admin route. #}
+{# Returned by: HTMX POST /users/{user_id}/role. #}
+<div class="toast app-toast show toast-{{ message_type }}" role="status"><div class="toast-header"><strong class="me-auto">Saved</strong></div><div class="toast-body">{{ message }}</div></div>
+{# Replace the current role selector without reloading the users table. #}
+<select class="form-select form-select-sm" id="role-{{ user_row.id }}" name="role" hx-swap-oob="outerHTML">{% for value in roles %}<option value="{{ value }}" {{ 'selected' if user_row.role == value else '' }}>{{ value|title }}</option>{% endfor %}</select>

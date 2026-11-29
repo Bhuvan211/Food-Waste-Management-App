@@ -1,0 +1,24 @@
+{# Purpose: Render fresh donation offers and their separately authorized safety/pickup actions. #}
+{# Depends on: fresh records, role, and optional feedback from the donation route. #}
+{# Included by: donations.html and the HTMX donation decision response. #}
+{% if message %}<div class="toast-container inline-toast" aria-live="polite" aria-atomic="true"><div class="toast app-toast show toast-{{ message_type }}" role="status"><div class="toast-header"><strong class="me-auto">{{ 'Saved' if message_type == 'success' else 'Attention' }}</strong><button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button></div><div class="toast-body">{{ message }}</div></div></div>{% endif %}
+{% for record in records %}
+<article class="card decision-card section-gap"><div class="card-body"><div class="decision-summary"><div><p class="card-eyebrow">Fresh surplus</p><h2 class="card-heading">{{ record.item }}</h2><p class="decision-meta">{{ record.quantity }} kg · {{ record.notes or 'No additional notes' }}</p></div><span class="status-badge status-{{ record.status|replace('_', '-') }}">{{ record.status|replace('_', ' ')|title }}</span></div>
+{% if role in ['kitchen', 'admin'] and record.status == 'recorded' %}
+{# Offer form: kitchen staff explicitly offer recorded fresh surplus to recipients. #}
+<form method="post" action="/donations/{{ record.id }}/decision" hx-post="/donations/{{ record.id }}/decision" hx-target="#food-list" hx-swap="innerHTML" hx-indicator="#donation-spinner-{{ record.id }}"><input type="hidden" name="action" value="offer"><button class="btn btn-primary" type="submit">Offer for donation <span id="donation-spinner-{{ record.id }}" class="spinner-border spinner-border-sm htmx-indicator" role="status" aria-hidden="true"></span></button></form>
+{% endif %}
+{% if role in ['kitchen', 'admin'] and record.status == 'awaiting_donation' and not record.kitchen_confirmed %}
+{# Kitchen confirmation form: record the kitchen's independent safety check. #}
+<form method="post" action="/donations/{{ record.id }}/decision" hx-post="/donations/{{ record.id }}/decision" hx-target="#food-list" hx-swap="innerHTML" hx-indicator="#donation-spinner-{{ record.id }}" class="mt-3"><input type="hidden" name="action" value="kitchen"><button class="btn btn-outline-primary" type="submit">Confirm kitchen safety <span id="donation-spinner-{{ record.id }}" class="spinner-border spinner-border-sm htmx-indicator" role="status" aria-hidden="true"></span></button></form>
+{% endif %}
+{% if role in ['recipient', 'admin'] and record.status == 'awaiting_donation' and not record.recipient_confirmed %}
+{# Recipient confirmation form: record the recipient's independent safety check. #}
+<form method="post" action="/donations/{{ record.id }}/decision" hx-post="/donations/{{ record.id }}/decision" hx-target="#food-list" hx-swap="innerHTML" hx-indicator="#donation-spinner-{{ record.id }}" class="mt-3"><input type="hidden" name="action" value="recipient"><button class="btn btn-outline-primary" type="submit">Confirm recipient safety <span id="donation-spinner-{{ record.id }}" class="spinner-border spinner-border-sm htmx-indicator" role="status" aria-hidden="true"></span></button></form>
+{% endif %}
+{% if role in ['recipient', 'admin'] and record.status == 'awaiting_donation' and record.kitchen_confirmed and record.recipient_confirmed %}
+{# Pickup form: confirm collection only after both safety confirmations are present. #}
+<form method="post" action="/donations/{{ record.id }}/decision" hx-post="/donations/{{ record.id }}/decision" hx-target="#food-list" hx-swap="innerHTML" hx-indicator="#donation-spinner-{{ record.id }}" class="mt-3"><input type="hidden" name="action" value="pickup"><button class="btn btn-primary" type="submit">Confirm pickup <span id="donation-spinner-{{ record.id }}" class="spinner-border spinner-border-sm htmx-indicator" role="status" aria-hidden="true"></span></button></form>
+{% endif %}
+</div></article>
+{% else %}<div class="empty-state"><svg class="empty-illustration" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 15h28v23H10zM15 10h18v5H15zM19 21v11m10-11v11" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg><p>No fresh donation records yet. Record fresh surplus to start.</p></div>{% endfor %}

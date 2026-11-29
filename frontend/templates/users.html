@@ -1,0 +1,49 @@
+{# Purpose: Administer user roles, account activity, and temporary password resets. #}
+{# Depends on: base.html, user and organisation lists, and admin user routes. #}
+{# Rendered by: GET /users. #}
+{% extends 'base.html' %}
+{# Browser title block: identify user administration. #}
+{% block title %}Users - Food Waste Management{% endblock %}
+{# Shared page heading blocks: describe server-enforced user administration. #}
+{% block page_title %}Users{% endblock %}
+{% block page_description %}Manage account roles and access. Reset codes are shown once and never logged.{% endblock %}
+{# Content block: include account creation and a responsive user table. #}
+{% block content %}
+{% if reset_code %}<div class="alert alert-warning" role="alert"><h2 class="h5">One-time reset code for {{ reset_user_email }}</h2><p>Share this code privately with the user. It is shown only once. Their existing account and records remain unchanged.</p><p class="mb-2"><strong>Reset code:</strong> <code>{{ reset_code }}</code></p><a class="btn btn-outline-primary" href="/reset-password">Open password reset page</a></div>{% endif %}
+<section class="card form-card section-gap"><div class="card-header"><div><h2 class="card-heading">Add a user</h2><p class="card-subheading">Select a non-admin role and provide an initial password. The ADMIN_EMAIL account is the only administrator.</p>
+</div></div><div class="card-body">
+  {# User creation form: admins cannot be created here; the environment-configured account is the sole admin. #}
+  <form method="post" action="/users/add" class="row g-3 needs-validation" novalidate>
+    <div class="col-12 col-md-6"><label class="form-label" for="new-email">Email</label><input class="form-control" id="new-email" name="email" type="email" maxlength="254" required></div>
+    <div class="col-12 col-md-6"><label class="form-label" for="new-name">Display name</label><input class="form-control" id="new-name" name="display_name" minlength="2" maxlength="60" required></div>
+    <div class="col-12 col-md-4"><label class="form-label" for="new-password">Initial password</label><input class="form-control" id="new-password" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
+    <div class="col-12 col-md-4"><label class="form-label" for="new-role">Role</label><select class="form-select" id="new-role" name="role" required>{% for value in roles %}<option value="{{ value }}">{{ value|title }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-4"><label class="form-label" for="new-organisation">Recipient organisation (optional)</label><select class="form-select" id="new-organisation" name="organisation_id"><option value="">None</option>{% for org in organisations %}<option value="{{ org.id }}">{{ org.name }}</option>{% endfor %}</select></div>
+    <div class="col-12 col-md-4"><label class="form-label" for="new-nursery">Nursery account (optional)</label><select class="form-select" id="new-nursery" name="nursery_id"><option value="">None</option>{% for nursery in nurseries %}<option value="{{ nursery.id }}">{{ nursery.name }}</option>{% endfor %}</select></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Add user</button></div>
+  </form>
+</div></section>
+<section class="card form-card section-gap"><div class="card-header"><div><h2 class="card-heading">Recipient organisations</h2><p class="card-subheading">Only FSSAI-registered organisations can receive donation offers.</p></div></div><div class="card-body">
+  {# Organisation form: add recipient records and mark verified registration explicitly. #}
+  <form method="post" action="/organisations/add" class="row g-3 align-items-end"><div class="col-12 col-md-4"><label class="form-label" for="organisation-name">Organisation name</label><input class="form-control" id="organisation-name" name="name" minlength="2" maxlength="120" required></div><div class="col-12 col-md-4"><label class="form-label" for="organisation-contact">Contact</label><input class="form-control" id="organisation-contact" name="contact" maxlength="200"></div><div class="col-12 col-md-2"><div class="form-check"><input class="form-check-input" id="organisation-registered" name="fssai_registered" type="checkbox" value="yes"><label class="form-check-label" for="organisation-registered">FSSAI registered</label></div></div><div class="col-12 col-md-2"><button class="btn btn-primary w-100" type="submit">Add organisation</button></div></form>
+  <div class="table-responsive mt-4"><table class="table table-hover table-sm align-middle mb-0"><thead><tr><th>Name</th><th>Contact</th><th>Registration</th></tr></thead><tbody>{% for org in organisations %}<tr><td>{{ org.name }}</td><td>{{ org.contact or '—' }}</td><td><span class="status-badge {{ 'status-active' if org.fssai_registered else 'status-pending' }}">{{ 'Registered' if org.fssai_registered else 'Not verified' }}</span></td></tr>{% else %}<tr><td colspan="3"><div class="empty-state-inline">No recipient organisations have been added.</div></td></tr>{% endfor %}</tbody></table></div>
+</div></section>
+<section class="card"><div class="card-header"><div><h2 class="card-heading">Accounts</h2><p class="card-subheading">Only the ADMIN_EMAIL account has administrator access. Role changes and deactivation are recorded in Activity. To start a password reset, use the Reset password button in the same row as the user's email.</p>
+</div></div><div class="table-responsive"><table class="table table-hover table-sm align-middle mb-0"><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Access</th><th>Actions</th></tr></thead><tbody>
+{% for account in users %}<tr id="user-row-{{ account.id }}"><td>{{ account.email }}</td><td>{{ account.display_name }}</td><td>
+  {% if account.email == email %}<span class="status-badge status-active">Admin</span>{% else %}
+  {# Role form: HTMX submits account changes and updates the feedback area. #}
+  <form method="post" action="/users/{{ account.id }}/role" hx-post="/users/{{ account.id }}/role" hx-target="#admin-feedback" hx-swap="innerHTML" hx-indicator="#role-spinner-{{ account.id }}" class="users-role-form"><label class="visually-hidden" for="role-{{ account.id }}">Role</label><select class="form-select form-select-sm" id="role-{{ account.id }}" name="role">{% for value in roles %}<option value="{{ value }}" {{ 'selected' if account.role == value else '' }}>{{ value|title }}</option>{% endfor %}</select><button class="btn btn-outline-primary btn-sm" type="submit">Save <span id="role-spinner-{{ account.id }}" class="spinner-border spinner-border-sm htmx-indicator" role="status" aria-hidden="true"></span></button></form>{% endif %}
+</td><td><span class="status-badge {{ 'status-active' if account.is_active else 'status-rejected' }}">{{ 'Active' if account.is_active else 'Inactive' }}</span></td><td>
+  {% if account.email != email %}
+  <div class="d-flex flex-wrap gap-2">
+    {# Activation form: ask for confirmation before disabling an account. #}
+    <form method="post" action="/users/{{ account.id }}/active" onsubmit="return confirm('Change this account access?')"><input type="hidden" name="active" value="{{ 'no' if account.is_active else 'yes' }}"><button class="btn btn-outline-secondary btn-sm" type="submit">{{ 'Deactivate' if account.is_active else 'Reactivate' }}</button></form>
+    {# Password reset control: ask for confirmation before issuing a one-time code. #}
+    <form method="post" action="/users/{{ account.id }}/reset-password" onsubmit="return confirm('Issue a one-time password reset code for {{ account.email }}? Their existing data will not be changed.')"><button class="btn btn-outline-primary btn-sm" type="submit">Reset password</button></form>
+  {% endif %}
+</td></tr>
+
+{% else %}<tr><td colspan="5"><div class="empty-state-inline">No accounts are available.</div></td></tr>{% endfor %}
+</tbody></table></div></section><div id="admin-feedback" class="mt-3" aria-live="polite"></div>
+{% endblock %}

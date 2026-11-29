@@ -1,0 +1,108 @@
+{# Purpose: Provide the shared responsive navigation, page header, toast feedback, and footer. #}
+{# Depends on: Bootstrap 5, local CSS/JavaScript, and Starlette's request template context. #}
+{# Used by: Every page template in frontend/templates/. #}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f6f54">
+  <link rel="manifest" href="{{ url_for('static', path='/manifest.json') }}">
+  <link rel="icon" href="{{ url_for('static', path='/icon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='/bootstrap/css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}">
+  {# Page title block: allow every page to provide a distinct browser title. #}
+  <title>{% block title %}Food Waste Management{% endblock %}</title>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {# Splash overlay: render once and let app.js remove it after sessionStorage is marked. #}
+  {% include 'partials/splash.html' %}
+  {# HTMX progress: a thin animated bar appears at the top during requests. #}
+  <div class="htmx-progress" id="htmx-progress" aria-hidden="true"><span></span></div>
+  {# Branded navigation: show role-permitted links, active page, profile identity, and logout. #}
+  <nav class="navbar app-navbar">
+    <div class="container app-container">
+      {% if username %}
+      {# Profile control: keep account access on the left side of the top navigation bar. #}
+      <a class="user-pill main-profile-link text-decoration-none" href="/profile" aria-label="Profile: {{ display_name }}">
+        <img class="user-avatar" src="/profile/photo" alt="">
+        <span class="user-name" id="user-display-name">{{ display_name }}</span>
+        <span class="user-role" id="user-role">{{ role|title }}</span>
+      </a>
+      {% endif %}
+      <a class="navbar-brand app-brand" href="/">
+        <svg class="brand-mark" viewBox="0 0 40 40" role="img" aria-label="Leaf">
+          <rect width="40" height="40" rx="12" fill="#1f6f54" />
+          <path d="M29 10c-9 0-17 4-18 12-.6 5 3 8 7 7 7-1 11-9 11-19Z" fill="#fff" />
+          <path d="M12 29c4-5 8-8 13-12" fill="none" stroke="#1f6f54" stroke-linecap="round" stroke-width="2" />
+        </svg>
+        <span>Food Waste Management</span>
+      </a>
+      {% if username %}
+      <div class="main-nav-actions">
+        {# Logout control: end the current session from the top navigation bar. #}
+        <form class="nav-logout" action="/logout" method="post"><button class="btn btn-outline-secondary nav-logout-button" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="logout-label">Log out</span></button></form>
+        {# Menu control: open a narrow side drawer of role-permitted pages. #}
+        <button class="navbar-toggler menu-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#app-navigation" aria-controls="app-navigation" aria-label="Open navigation menu"><span class="menu-toggle-lines" aria-hidden="true"><span></span><span></span><span></span></span></button>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+  {% if username %}
+  {# Navigation drawer: list only the pages that the current role may access. #}
+  <div class="offcanvas offcanvas-end app-navigation" tabindex="-1" id="app-navigation" aria-labelledby="app-navigation-title">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title" id="app-navigation-title">Navigation</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation menu"></button>
+    </div>
+    <div class="offcanvas-body">
+      <nav aria-label="Main navigation">
+        <ul class="navbar-nav app-navigation-links" id="main-links">
+          {% for link in nav_links %}<li class="nav-item"><a class="nav-link {{ 'active' if request.url.path == link.path or (link.path != '/' and request.url.path.startswith(link.path)) else '' }}" href="{{ link.path }}">{{ link.label }}</a></li>{% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </div>
+  {% endif %}
+
+  {# Main page region: constrain reading width and provide a shared page heading and actions. #}
+  <main class="container app-container app-main">
+    {% if username %}
+    {# Page header partial: preserve template blocks but present every title through one partial. #}
+    {% set page_title_text = self.page_title() if self.page_title is defined else 'Operations' %}
+    {% set page_description_text = self.page_description() if self.page_description is defined else 'Campus food and compost operations.' %}
+    {% set page_actions_html = self.page_actions() if self.page_actions is defined else '' %}
+    {% if request.url.path != '/' and request.url.path != '/choose-role' and not user.must_change_password %}
+    {% set back_action %}<a class="btn btn-outline-secondary page-back" href="/" data-smart-back><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Back</span></a>{% endset %}
+    {% set page_actions_html = back_action ~ page_actions_html %}
+    {% endif %}
+    {% set title = page_title_text|striptags|trim %}
+    {% set description = page_description_text|striptags|trim %}
+    {% set actions = page_actions_html %}
+    {% set eyebrow = 'Kitchen operations' %}
+    {% include 'partials/page_header.html' %}
+    {% endif %}
+    {# Content block: every page contributes its main Bootstrap cards and forms. #}
+    {% block content %}{% endblock %}
+  </main>
+
+  {# Toast region: display standard flash messages without shifting page content. #}
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true">
+    {% if message %}
+    <div class="toast app-toast show toast-{{ message_type }}" role="status">
+      <div class="toast-header"><strong class="me-auto">{{ 'Saved' if message_type == 'success' else 'Attention' }}</strong><button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button></div>
+      <div class="toast-body">{{ message }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# Footer: identify the tool and reinforce its people-led operational role. #}
+  <footer class="app-footer"><div class="container app-container">Food Waste Management <span>People make all food-safety and release decisions.</span></div></footer>
+  <script src="{{ url_for('static', path='/htmx/htmx.min.js') }}"></script>
+  <script src="{{ url_for('static', path='/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', path='/js/app.js') }}"></script>
+  {# Optional scripts block: only the sensor page loads Chart.js. #}
+  {% block scripts %}{% endblock %}
+</body>
+</html>
