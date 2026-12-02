@@ -27,6 +27,7 @@ from security import (
     hash_password,
     profile_image_extension,
     valid_email,
+    valid_privacy_report,
 )
 
 
@@ -118,6 +119,13 @@ class RuleTests(unittest.TestCase):
         self.assertFalse(valid_email("a@@example.org"))
         self.assertFalse(valid_email("user@.example.org"))
         self.assertTrue(valid_email(" User@Example.org "))
+
+    # Check that privacy reports accept only known categories and bounded descriptions.
+    def test_privacy_report_validation(self):
+        self.assertTrue(valid_privacy_report("security_concern", "I noticed an unexpected sign-in."))
+        self.assertFalse(valid_privacy_report("unknown", "I noticed an unexpected sign-in."))
+        self.assertFalse(valid_privacy_report("privacy_question", "  too short  "))
+        self.assertFalse(valid_privacy_report("data_request", "x" * 3001))
 
     # Check profile-photo types are determined by raster signatures rather than filenames.
     def test_profile_photo_signature_validation(self):

@@ -1,0 +1,50 @@
+{# Purpose: Let signed-in users report privacy/security concerns and administrators review them. #}
+{# Depends on: base.html, report categories, and privacy report routes. #}
+{# Rendered by: GET and POST /privacy. #}
+{% extends 'base.html' %}
+{% block title %}Privacy & Security - Food Waste Management{% endblock %}
+{% block page_title %}Privacy & security{% endblock %}
+{% block page_description %}Send the administrator a privacy question, data request, or security concern.{% endblock %}
+{% block content %}
+<section class="card form-card section-gap">
+  <div class="card-header"><div><h2 class="card-heading">Submit a report</h2><p class="card-subheading">Your account email and submission time are attached automatically.</p></div></div>
+  <div class="card-body">
+    <div class="alert alert-info" role="note">Do not include passwords, reset codes, or other credentials. Reports are visible only to the configured administrator. Requests do not automatically export, correct, or delete account data.</div>
+    <form method="post" action="/privacy" class="row g-3 needs-validation" novalidate>
+      <div class="col-12 col-md-6">
+        <label class="form-label" for="privacy-category">Report type</label>
+        <select class="form-select" id="privacy-category" name="category" required>
+          <option value="" selected disabled>Choose a report type</option>
+          {% for value, label in categories.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+        <div class="invalid-feedback">Choose a report type.</div>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="privacy-details">Description</label>
+        <textarea class="form-control" id="privacy-details" name="details" rows="5" minlength="10" maxlength="3000" required aria-describedby="privacy-details-help"></textarea>
+        <div class="form-text" id="privacy-details-help">Describe the issue in 10 to 3,000 characters. Do not share credentials.</div>
+        <div class="invalid-feedback">Enter a description between 10 and 3,000 characters.</div>
+      </div>
+      <div class="col-12"><button class="btn btn-primary" type="submit">Submit report</button></div>
+    </form>
+  </div>
+</section>
+
+{% if role == 'admin' %}
+<section class="card">
+  <div class="card-header"><div><h2 class="card-heading">Recent reports</h2><p class="card-subheading">Visible only to administrators; showing up to 100 newest reports.</p></div></div>
+  <div class="table-responsive">
+    <table class="table table-hover table-sm align-middle mb-0">
+      <thead><tr><th scope="col">Submitted</th><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+      <tbody>
+        {% for report in reports %}
+        <tr><td>{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ report.username }}</td><td>{{ categories[report.category] }}</td><td class="text-break">{{ report.details }}</td></tr>
+        {% else %}
+        <tr><td colspan="4"><div class="empty-state-inline">No privacy or security reports have been submitted.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

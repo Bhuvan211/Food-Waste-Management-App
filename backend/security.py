@@ -8,6 +8,12 @@ import re
 import secrets
 
 ALLOWED_WORKING_ROLES = ("kitchen", "assessor", "operator", "recipient", "nursery", "general")
+PRIVACY_REPORT_CATEGORIES = {
+    "privacy_question": "Privacy question",
+    "data_request": "Access, correction, or deletion request",
+    "security_concern": "Security concern",
+    "other": "Other",
+}
 ALL_PERMISSIONS = {
     "view_dashboard", "record_waste", "offer_donation", "confirm_kitchen_safety",
     "confirm_recipient_safety", "view_stale", "assess_stale", "create_batch",
@@ -54,6 +60,12 @@ def valid_display_name(name: str) -> bool:
     # Check display-name length after trimming surrounding whitespace.
     # Inputs: submitted name. Return: True for 2 to 60 characters. Errors: none.
     return 2 <= len(name.strip()) <= 60
+
+
+def valid_privacy_report(category: str, details: str) -> bool:
+    # Require a known category and a concise, non-empty report description.
+    # Inputs: submitted category and report text. Return: True when both are valid. Errors: none.
+    return category in PRIVACY_REPORT_CATEGORIES and 10 <= len(details.strip()) <= 3000
 
 
 def valid_password(password: str) -> bool:

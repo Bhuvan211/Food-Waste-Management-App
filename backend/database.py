@@ -7,7 +7,7 @@ import os
 
 from sqlmodel import Session, SQLModel, create_engine, select
 
-from models import Activity, Alert, Batch, CompostRequest, Farm, FoodRecord, LabResult, Nursery, RecipientOrganisation, SensorReading, Settings, User
+from models import Activity, Alert, Batch, CompostRequest, Farm, FoodRecord, LabResult, Nursery, PrivacyReport, RecipientOrganisation, SensorReading, Settings, User
 from security import clean_email, hash_password, valid_email, valid_password
 
 logger = logging.getLogger("uvicorn.error")
@@ -37,7 +37,7 @@ def ensure_settings(session: Session) -> None:
 
 
 def create_environment_admin(session: Session) -> None:
-    # Synchronize the sole configured administrator and demote all other admin-role accounts.
+    # Synchronize the sole configured administrator and remove other admin-role accounts.
     # Input: an open database session. Return: None. Errors: invalid configuration raises ValueError.
     email = clean_email(os.getenv("ADMIN_EMAIL", ""))
     password = os.getenv("ADMIN_PASSWORD", "")
@@ -60,9 +60,7 @@ def create_environment_admin(session: Session) -> None:
         account.must_change_password = False
     for existing_admin in session.exec(select(User).where(User.role == "admin")).all():
         if existing_admin.email != email:
-            existing_admin.role = "general"
-            existing_admin.is_active = True
-            session.add(existing_admin)
+            session.delete(existing_admin)
     session.add(account)
     session.commit()
     logger.info("Environment administrator account synchronized.")

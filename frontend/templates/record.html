@@ -27,8 +27,19 @@
   {# Edit disclosure: expose the owner-checked edit form only to an authorized user. #}
   <details><summary class="btn btn-outline-primary btn-sm">Edit</summary><form method="post" action="/records/{{ record.id }}/edit" class="mt-2"><label class="form-label" for="edit-item-{{ record.id }}">Item</label><input class="form-control mb-2" id="edit-item-{{ record.id }}" name="item" value="{{ record.item }}" maxlength="120" required><label class="form-label" for="edit-quantity-{{ record.id }}">Quantity (kg)</label><input class="form-control mb-2" id="edit-quantity-{{ record.id }}" name="quantity" type="number" min="0.01" step="0.01" value="{{ record.quantity }}" required><label class="form-label" for="edit-notes-{{ record.id }}">Notes</label><input class="form-control mb-2" id="edit-notes-{{ record.id }}" name="notes" value="{{ record.notes }}" maxlength="500"><button class="btn btn-primary btn-sm" type="submit">Save</button></form></details>
   {# Delete modal trigger: ask the user before the owner-checked deletion form. #}
-  <button class="btn btn-outline-danger btn-sm mt-1" type="button" data-bs-toggle="modal" data-bs-target="#delete-record-{{ record.id }}">Delete</button><div class="modal fade" id="delete-record-{{ record.id }}" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5">Delete record?</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body">Delete {{ record.item }}? This action cannot be undone.</div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button><form method="post" action="/records/{{ record.id }}/delete"><button class="btn btn-outline-danger" type="submit">Delete record</button></form></div></div></div></div>
+  {% if record.batch_code %}<span class="d-block small text-muted mt-2">Cannot delete while assigned to a compost batch.</span>{% else %}<button class="btn btn-outline-danger btn-sm mt-1" type="button" data-bs-toggle="modal" data-bs-target="#delete-record-{{ record.id }}">Delete</button>{% endif %}
 {% else %}—{% endif %}</td></tr>
 {% else %}<tr><td colspan="6"><div class="empty-state-inline">No waste records yet. Record the first item to start.</div></td></tr>{% endfor %}
 </tbody></table></div></section>
+{% for record in records %}
+{% if record.id in editable_ids and not record.batch_code %}
+<div class="modal fade" id="delete-record-{{ record.id }}" tabindex="-1" aria-labelledby="delete-record-title-{{ record.id }}" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title fs-5" id="delete-record-title-{{ record.id }}">Delete record?</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">Delete {{ record.item }}? This action cannot be undone.</div>
+    <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button><form method="post" action="/records/{{ record.id }}/delete"><button class="btn btn-outline-danger" type="submit">Delete record</button></form></div>
+  </div></div>
+</div>
+{% endif %}
+{% endfor %}
 {% endblock %}

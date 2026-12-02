@@ -33,7 +33,11 @@ Normal startup creates missing tables and default sensor settings without droppi
 | general | Dashboard, Profile, and logout until a working role is selected |
 
 A signed-in general user chooses a working role after signup. The signup page remains available to signed-out new users after the first account exists; duplicate emails are rejected. Any non-admin user can change their working role later from Profile; the same role list is used in both forms.
-The admin role is provisioned only for the account matching `ADMIN_EMAIL` and `ADMIN_PASSWORD`; startup demotes any other existing admin accounts, and user-management forms and routes cannot grant admin to another account. If both admin environment values are absent, startup removes admin roles rather than retaining unconfigured administrators; restore the configured values to provision the administrator again. Sidebar links are filtered by permission, and the server checks every protected route and action. Every signed-in user, including the configured administrator, can update their profile photo and change their own password from Profile.
+The admin role is provisioned only for the account matching `ADMIN_EMAIL` and `ADMIN_PASSWORD`; on startup, any other admin-role accounts are deleted, while their existing operational records remain. User-management forms and routes cannot grant admin to another account. If both admin environment values are absent, startup removes admin roles rather than deleting accounts; restore the configured values to provision the administrator and remove other admin accounts. Sidebar links are filtered by permission, and the server checks every protected route and action. Every signed-in user, including the configured administrator, can update their profile photo and change their own password from Profile.
+
+## Privacy and security reports
+
+Signed-in users can use **Privacy & security** to submit a privacy question, an access/correction/deletion request, or a security concern. The form stores the selected category, report text, submission time, and the signed-in account email; it does not ask users to enter separate contact details. Only the configured administrator can view the latest 100 reports. Do not include passwords, reset codes, or other credentials. Submitting a request does not automatically export, correct, or delete account data; an administrator must review and handle it.
 
 ## Ownership and administration
 

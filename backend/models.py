@@ -198,3 +198,16 @@ class Activity(SQLModel, table=True):
     action: str = Field(index=True)
     # Store a short human-readable description without passwords or hashes.
     detail: str
+
+
+class PrivacyReport(SQLModel, table=True):
+    # Store a database-generated privacy or security report ID.
+    id: int | None = Field(default=None, primary_key=True)
+    # Store when the report was submitted in UTC.
+    created_at: datetime = Field(default_factory=current_time, index=True)
+    # Store the submitting account email for administrator follow-up.
+    username: str = Field(index=True, max_length=254)
+    # Store one of the categories offered by the report form.
+    category: str = Field(max_length=40)
+    # Store the user's report without collecting separate contact or credential fields.
+    details: str = Field(max_length=3000)

@@ -23,7 +23,7 @@ from starlette.templating import Jinja2Templates
 
 from database import create_tables_and_seed, engine
 from events import publish_event
-from models import Activity, Alert, Batch, CompostRequest, Farm, FoodRecord, LabResult, Nursery, RecipientOrganisation, SensorReading, Settings, User, current_time
+from models import Activity, Alert, Batch, CompostRequest, Farm, FoodRecord, LabResult, Nursery, PrivacyReport, RecipientOrganisation, SensorReading, Settings, User, current_time
 from rules import (
     compost_waste_allowed,
     donation_confirmed,
@@ -33,7 +33,7 @@ from rules import (
     sensor_warning,
     stale_status_allowed,
 )
-from security import allowed_working_roles, can_do, check_password, clean_email, hash_password, profile_image_extension, valid_display_name, valid_email, valid_password
+from security import PRIVACY_REPORT_CATEGORIES, allowed_working_roles, can_do, check_password, clean_email, hash_password, profile_image_extension, valid_display_name, valid_email, valid_password, valid_privacy_report
 
 # Resolve templates and static assets relative to the frontend folder next to backend.
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
@@ -52,6 +52,7 @@ ROUTE_PERMISSIONS = {
     "activity_csv": "manage_users", "profile_page": "view_dashboard", "choose_role": "view_dashboard",
     "change_password": "view_dashboard", "add_user": "manage_users", "change_user_role": "manage_users",
     "set_user_active": "manage_users", "reset_user_password": "manage_users", "save_settings": "manage_settings",
+    "privacy_page": "view_dashboard", "submit_privacy_report": "view_dashboard",
     "edit_food_record": "edit_own_record", "delete_food_record": "edit_own_record",
     "edit_batch": "edit_own_record", "delete_batch": "edit_own_record",
     "edit_lab_result": "edit_own_record", "delete_lab_result": "edit_own_record",
@@ -153,6 +154,7 @@ def visible_links(user: User | None) -> list[dict[str, str]]:
         ("Donations", "/donations", "offer_donation"), ("Stale food", "/stale", "view_stale"),
         ("Batches", "/batches", "create_batch"), ("Nurseries", "/nurseries", "request_compost"),
         ("Sensors", "/sensors", "view_sensors"), ("Activity", "/activity", "view_activity"),
+        ("Privacy & security", "/privacy", "view_dashboard"),
         ("Users", "/users", "manage_users"), ("Settings", "/settings", "manage_settings"),
     ]
     for label, path, permission in candidates:
@@ -195,7 +197,7 @@ async def account_middleware(request: Request, call_next):
             request.session["role"] = user.role
             if user.must_change_password and path not in {"/profile/change-password", "/reset-password", "/logout", "/sw.js"}:
                 return RedirectResponse("/profile/change-password", status_code=303)
-            if user.role == "general" and path not in {"/", "/choose-role", "/reset-password", "/logout"} and not path.startswith("/profile"):
+            if user.role == "general" and path not in {"/", "/choose-role", "/reset-password", "/logout", "/privacy"} and not path.startswith("/profile"):
                 return RedirectResponse("/choose-role", status_code=303)
     return await call_next(request)
 
@@ -894,6 +896,45 @@ def activity_csv(request: Request, session: Session = Depends(get_session)):
     return StreamingResponse(iter([output.getvalue()]), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=activity.csv"})
 
 
+@app.get("/privacy", response_class=HTMLResponse, name="privacy_page")
+def privacy_page(request: Request, session: Session = Depends(get_session)):
+    # Show the report form to signed-in users and submissions only to administrators.
+    # Inputs: request and database session. Return: privacy page without browser caching.
+    # Errors: unauthorized roles receive 403.
+    role = role_or_redirect(request, ROLES)
+    if isinstance(role, RedirectResponse):
+        return role
+    reports = []
+    if role == "admin":
+        reports = session.exec(select(PrivacyReport).order_by(PrivacyReport.created_at.desc(), PrivacyReport.id.desc()).limit(100)).all()
+    response = page(request, "privacy.html", categories=PRIVACY_REPORT_CATEGORIES, reports=reports)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.post("/privacy", name="submit_privacy_report")
+def submit_privacy_report(
+    request: Request,
+    category: str = Form(max_length=40),
+    details: str = Form(max_length=3000),
+    session: Session = Depends(get_session),
+):
+    # Save a concise report linked to the signed-in account without logging its contents.
+    # Inputs: category, description, request, and database session. Return: privacy-page redirect.
+    # Errors: invalid categories or descriptions save nothing and receive feedback.
+    role = role_or_redirect(request, ROLES)
+    if isinstance(role, RedirectResponse):
+        return role
+    details = details.strip()
+    if not valid_privacy_report(category, details):
+        set_message(request, "Choose a report type and enter a description between 10 and 3,000 characters.", "danger")
+        return RedirectResponse("/privacy", status_code=303)
+    session.add(PrivacyReport(username=request.state.user.email, category=category, details=details))
+    session.commit()
+    set_message(request, "Your report was submitted. An administrator can review it.", "success")
+    return RedirectResponse("/privacy", status_code=303)
+
+
 @app.get("/signup", response_class=HTMLResponse)
 def signup_page(request: Request):
     # Show public account creation to signed-out visitors after bootstrap.
@@ -1434,7 +1475,8 @@ def delete_food_record(request: Request, record_id: int, session: Session = Depe
         raise HTTPException(status_code=404, detail="Food record was not found.")
     require_record_owner(user, record.created_by)
     if record.batch_code:
-        raise HTTPException(status_code=409, detail="A food record assigned to a batch cannot be deleted.")
+        set_message(request, "A food record assigned to a compost batch cannot be deleted.", "warning")
+        return RedirectResponse("/record", status_code=303)
     detail = f"Deleted food record {record.id} ({record.kind})."
     session.delete(record)
     session.commit()
