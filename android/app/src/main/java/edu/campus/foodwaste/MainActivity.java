@@ -35,12 +35,13 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 	private static final String PREFERENCES_NAME = "food_waste_android";
 	private static final String SERVER_URL_KEY = "server_url";
-	private static final String DEFAULT_SERVER_URL = "http://192.168.0.4:8000";
+	private static final String DEFAULT_SERVER_URL = "http://10.2.37.93:8000";
+	private static final String LEGACY_DEFAULT_SERVER_URL = "http://192.168.0.4:8000";
 	private LinearLayout rootLayout;
 	private WebView webView;
 	private String serverUrl;
 
-	// Restore the saved server or open the configured Wi-Fi server on first launch.
+	// Restore a custom server or open the configured Wi-Fi server, replacing the previous default.
 	// Input: Android activity state. Return: none. Errors: invalid saved URLs fall back to the configured server.
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -57,7 +58,9 @@ public class MainActivity extends Activity {
 
 		SharedPreferences preferences = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE);
 		String savedUrl = preferences.getString(SERVER_URL_KEY, DEFAULT_SERVER_URL);
-		serverUrl = savedUrl != null && isAllowedServerUrl(savedUrl) ? savedUrl : DEFAULT_SERVER_URL;
+		serverUrl = savedUrl != null && !savedUrl.equals(LEGACY_DEFAULT_SERVER_URL) && isAllowedServerUrl(savedUrl)
+				? savedUrl
+				: DEFAULT_SERVER_URL;
 		preferences.edit().putString(SERVER_URL_KEY, serverUrl).apply();
 		showWebApp();
 	}
@@ -100,7 +103,7 @@ public class MainActivity extends Activity {
 		buttonParams.setMargins(dp(24), dp(4), dp(24), dp(12));
 		rootLayout.addView(connectButton, buttonParams);
 
-		addText(rootLayout, "Use the computer's Wi-Fi address, not 127.0.0.1 or localhost. This phone is currently configured for http://192.168.0.4:8000. Keep both devices on the same trusted Wi-Fi. HTTP does not encrypt traffic; use HTTPS in production.", 14, Color.DKGRAY, false, 28, 8, 28, 16);
+		addText(rootLayout, "Use the computer's Wi-Fi address, not 127.0.0.1 or localhost. This app is currently configured for " + serverUrl + ". Keep both devices on the same trusted Wi-Fi. HTTP does not encrypt traffic; use HTTPS in production.", 14, Color.DKGRAY, false, 28, 8, 28, 16);
 		connectButton.setOnClickListener(view -> connectToServer(addressField.getText().toString()));
 	}
 

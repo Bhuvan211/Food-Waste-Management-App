@@ -89,7 +89,7 @@ cd android
 .\gradlew.bat assembleDebug
 ```
 
-The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`. Install it with `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`, or copy it to an Android device and open it. The app opens directly to the configured server `http://192.168.0.4:8000`, so no address entry is needed on first launch. It rejects `127.0.0.1` and `localhost`, which refer to the phone itself, and replaces a saved loopback address when this app update is installed. Keep the computer and phone on the same trusted Wi-Fi, and allow port 8000 through the computer firewall. This private address can change if the router assigns the computer a new IP; use the in-app Server button to update it. HTTP does not encrypt credentials or traffic; use only trusted Wi-Fi. Use HTTPS for production.
+The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`. Install it with `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`, or copy it to an Android device and open it. The app opens directly to the current server address `http://10.2.37.93:8000`, so no address entry is needed on first launch. It replaces the previous default address and any saved loopback address when this update is installed. Keep the computer and phone on the same trusted Wi-Fi, and allow port 8000 through the computer firewall. This private address can change if the router assigns the computer a new IP; use the in-app Server button to update it. HTTP does not encrypt credentials or traffic; use only trusted Wi-Fi. Use HTTPS for production.
 
 ## Phone access on the same Wi-Fi
 
